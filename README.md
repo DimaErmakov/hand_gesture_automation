@@ -23,6 +23,8 @@ pip install -r requirements.txt
 ```bash
 cd dynamic_gestures
 .\venv\Scripts\Activate.ps1
+python run_demo.py --detector models/hand_detector.onnx --classifier models/crops_classifier.onnx --debug --dry_run
+
 python run_demo.py --detector models/hand_detector.onnx --classifier models/crops_classifier.onnx --debug
 
 ```

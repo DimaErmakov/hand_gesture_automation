@@ -9,7 +9,7 @@ from utils import Drawer, Event, targets
 import hand_gesture_marcos as gesture_macros
 
 
-def dispatch_gesture_macros(ids, labels, last_gestures):
+def dispatch_gesture_macros(ids, labels, last_gestures, dry_run=False):
     if ids is None or labels is None:
         return
 
@@ -20,7 +20,7 @@ def dispatch_gesture_macros(ids, labels, last_gestures):
         track_id = int(track_id)
         gesture = targets[int(label)]
         if last_gestures.get(track_id) != gesture:
-            gesture_macros.execute_gesture(gesture)
+            gesture_macros.execute_gesture(gesture, dry_run=dry_run)
             last_gestures[track_id] = gesture
 
 
@@ -47,7 +47,7 @@ def run(args):
         if ret:
             start_time = time.time()
             bboxes, ids, labels = controller(frame)
-            dispatch_gesture_macros(ids, labels, last_gestures)
+            dispatch_gesture_macros(ids, labels, last_gestures, args.dry_run)
             active_track_ids = {int(track["tracker"].id + 1) for track in controller.tracks}
             last_gestures = {
                 track_id: gesture for track_id, gesture in last_gestures.items() if track_id in active_track_ids
@@ -224,6 +224,8 @@ if __name__ == "__main__":
         # 20
         type=int,
     )
+
     parser.add_argument("--debug", required=False, action="store_true", help="Debug mode")
+    parser.add_argument("--dry_run", required=False, action="store_true", help="Dry run mode")
     args = parser.parse_args()
     run(args)
