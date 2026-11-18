@@ -1,3 +1,5 @@
+from typing import List, Optional
+
 import numpy as np
 
 from ocsort import (
@@ -64,6 +66,7 @@ class MainController:
         self.asso_func = ASSO_FUNCS["giou"]
         self.tracks = []
         self.frame_count = 0
+        self.last_ious = []
         self.detection_model = HandDetection(detection_model)
         self.classification_model = HandClassification(classification_model)
         self.drawer = Drawer()
@@ -89,6 +92,7 @@ class MainController:
 
         """
         if len(dets) == 0:
+            self.last_ious = []
             for trk in self.tracks:
                 trk["hands"].append(Hand(bbox=None, gesture=None))
             return
@@ -109,6 +113,7 @@ class MainController:
         for t in reversed(to_del):
             self.tracks.pop(t)
 
+        track_ious: List[Optional[float]] = [None] * len(self.tracks)
         velocities = np.array(
             [
                 trk["tracker"].velocity if trk["tracker"].velocity is not None else np.array((0, 0))
@@ -123,11 +128,13 @@ class MainController:
         """
             First round of association
         """
+        iou_matrix = iou_batch(dets, trks)
         matched, unmatched_dets, unmatched_trks = associate(
             dets, trks, self.iou_threshold, velocities, k_observations, self.inertia
         )
 
         for m in matched:
+            track_ious[m[1]] = float(iou_matrix[m[0], m[1]])
             self.tracks[m[1]]["tracker"].update(dets[m[0], :])
             self.tracks[m[1]]["hands"].append(Hand(bbox=dets[m[0], :4], gesture=labels[m[0]]))
 
@@ -137,6 +144,7 @@ class MainController:
         if unmatched_dets.shape[0] > 0 and unmatched_trks.shape[0] > 0:
             left_dets = dets[unmatched_dets]
             left_trks = last_boxes[unmatched_trks]
+            iou_scores = iou_batch(left_dets, left_trks)
             iou_left = self.asso_func(left_dets, left_trks)
             iou_left = np.array(iou_left)
             if iou_left.max() > self.iou_threshold:
@@ -152,6 +160,7 @@ class MainController:
                     det_ind, trk_ind = unmatched_dets[m[0]], unmatched_trks[m[1]]
                     if iou_left[m[0], m[1]] < self.iou_threshold:
                         continue
+                    track_ious[trk_ind] = float(iou_scores[m[0], m[1]])
                     self.tracks[trk_ind]["tracker"].update(dets[det_ind, :])
                     self.tracks[trk_ind]["hands"].append(Hand(bbox=dets[det_ind, :4], gesture=labels[det_ind]))
                     to_remove_det_indices.append(det_ind)
@@ -171,8 +180,11 @@ class MainController:
                     "tracker": KalmanBoxTracker(dets[i, :], delta_t=self.delta_t),
                 }
             )
+            track_ious.append(None)
         i = len(self.tracks)
+        self.last_ious = []
         for trk in reversed(self.tracks):
+            track_index = i - 1
             if trk["tracker"].last_observation.sum() < 0:
                 d = trk["tracker"].get_state()[0]
             else:
@@ -186,6 +198,7 @@ class MainController:
             ):
                 # +1 as MOT benchmark requires positive
                 ret.append(np.concatenate((d, [trk["tracker"].id + 1])).reshape(1, -1))
+                self.last_ious.append(track_ious[track_index])
                 if len(trk["hands"]) > 0:
                     lbs.append(trk["hands"][-1].gesture)
                 else:
