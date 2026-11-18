@@ -8,93 +8,96 @@ import pyautogui
 from marco_utils import find_and_click_image
 
 import pyautogui
+import threading
 
 # Ensure fail-safe is enabled for safety
 pyautogui.FAILSAFE = True
+_gesture_execution_lock = threading.Lock()
 
 
 def call_gesture_macro(monitor_index: int = 1, confidence: float = 0.8, dry_run: bool = False):
+    print("call_gesture_macro executed: Triggered communication shortcut")
     # Example: Open communications app or bring up dialer/Teams/Discord
     if not dry_run:
         pyautogui.hotkey("ctrl", "shift", "c")
-    print("call_gesture_macro executed: Triggered communication shortcut")
 
 
 def dislike_gesture_macro(monitor_index: int = 1, confidence: float = 0.8, dry_run: bool = False):
+    print("dislike_gesture_macro executed: Decreased system volume")
     # Volume down
     if not dry_run:
         pyautogui.press("volumedown")
-    print("dislike_gesture_macro executed: Decreased system volume")
 
 
 def fist_gesture_macro(monitor_index: int = 1, confidence: float = 0.8, dry_run: bool = False):
+    print("fist_gesture_macro executed: Toggled media play/pause")
     # Play/Pause media toggle
     if not dry_run:
         pyautogui.press("playpause")
-    print("fist_gesture_macro executed: Toggled media play/pause")
 
 
 def four_gesture_macro(monitor_index: int = 1, confidence: float = 0.8, dry_run: bool = False):
+    print("four_gesture_macro executed: Switched virtual desktop")
     # Switch virtual desktop right
     if not dry_run:
         pyautogui.hotkey("ctrl", "win", "right")
-    print("four_gesture_macro executed: Switched virtual desktop")
 
 
 def like_gesture_macro(monitor_index: int = 1, confidence: float = 0.8, dry_run: bool = False):
+    print("like_gesture_macro executed: Increased system volume")
     # Volume up
     if not dry_run:
         pyautogui.press("volumeup")
-    print("like_gesture_macro executed: Increased system volume")
 
 
 def mute_gesture_macro(monitor_index: int = 1, confidence: float = 0.8, dry_run: bool = False):
     # Mute system audio
     if not dry_run:
         pyautogui.press("volumemute")
+
     print("mute_gesture_macro executed: Muted system audio")
 
 
 def grabbing_gesture_macro(monitor_index: int = 1, confidence: float = 0.8, dry_run: bool = False):
+    print("grabbing_gesture_macro executed: Mouse down (grab)")
     # Grab / Click and hold simulation
     if not dry_run:
         pyautogui.mouseDown()
-    print("grabbing_gesture_macro executed: Mouse down (grab)")
 
 
 def grip_gesture_macro(monitor_index: int = 1, confidence: float = 0.8, dry_run: bool = False):
+    print("grip_gesture_macro executed: Mouse up (release)")
     # Release grab
     if not dry_run:
         pyautogui.mouseUp()
-    print("grip_gesture_macro executed: Mouse up (release)")
 
 
 def ok_gesture_macro(monitor_index: int = 1, confidence: float = 0.8, dry_run: bool = False):
+    print("ok_gesture_macro executed: Pressed Enter")
     # Press Enter / Confirm
     if not dry_run:
         pyautogui.press("enter")
-    print("ok_gesture_macro executed: Pressed Enter")
 
 
 def one_gesture_macro(monitor_index: int = 1, confidence: float = 0.8, dry_run: bool = False):
+    print("one_gesture_macro executed: Switched window (Alt+Tab)")
     # Alt+Tab to switch active window
     if not dry_run:
         pyautogui.hotkey("alt", "tab")
-    print("one_gesture_macro executed: Switched window (Alt+Tab)")
 
 
 def palm_gesture_macro(monitor_index: int = 1, confidence: float = 0.8, dry_run: bool = False):
+    print("palm_gesture_macro executed: Showed desktop")
     # Show desktop / Minimize all windows
     if not dry_run:
         pyautogui.hotkey("win", "d")
-    print("palm_gesture_macro executed: Showed desktop")
 
 
 def peace_gesture_macro(monitor_index: int = 1, confidence: float = 0.8, dry_run: bool = False):
+    print("peace_gesture_macro executed: Opened Task Manager")
     # Open Task Manager or Snip tool
     if not dry_run:
         pyautogui.hotkey("ctrl", "shift", "esc")
-    print("peace_gesture_macro executed: Opened Task Manager")
 
 
 def peace_inv_gesture_macro(monitor_index: int = 1, confidence: float = 0.8, dry_run: bool = False):
@@ -102,17 +105,17 @@ def peace_inv_gesture_macro(monitor_index: int = 1, confidence: float = 0.8, dry
 
 
 def rock_gesture_macro(monitor_index: int = 1, confidence: float = 0.8, dry_run: bool = False):
+    print("rock_gesture_macro executed: Skipped to next track")
     # Next media track
     if not dry_run:
         pyautogui.press("nexttrack")
-    print("rock_gesture_macro executed: Skipped to next track")
 
 
 def point_gesture_macro(monitor_index: int = 1, confidence: float = 0.8, dry_run: bool = False):
+    print("point_gesture_macro executed: Triggered left click")
     # Left click at current mouse position
     if not dry_run:
         pyautogui.click()
-    print("point_gesture_macro executed: Triggered left click")
 
 
 def pinkie_gesture_macro(monitor_index: int = 1, confidence: float = 0.8, dry_run: bool = False):
@@ -120,10 +123,10 @@ def pinkie_gesture_macro(monitor_index: int = 1, confidence: float = 0.8, dry_ru
 
 
 def stop_gesture_macro(monitor_index: int = 1, confidence: float = 0.8, dry_run: bool = False):
+    print("stop_gesture_macro executed: Stopped media")
     # Stop media playback
     if not dry_run:
         pyautogui.press("stop")
-    print("stop_gesture_macro executed: Stopped media")
 
 
 def stop_inv_gesture_macro(monitor_index: int = 1, confidence: float = 0.8, dry_run: bool = False):
@@ -131,10 +134,10 @@ def stop_inv_gesture_macro(monitor_index: int = 1, confidence: float = 0.8, dry_
 
 
 def three_gesture_macro(monitor_index: int = 1, confidence: float = 0.8, dry_run: bool = False):
+    print("three_gesture_macro executed: Opened Task View")
     # Open Task View
     if not dry_run:
         pyautogui.hotkey("win", "tab")
-    print("three_gesture_macro executed: Opened Task View")
 
 
 def three2_gesture_macro(monitor_index: int = 1, confidence: float = 0.8, dry_run: bool = False):
@@ -142,10 +145,10 @@ def three2_gesture_macro(monitor_index: int = 1, confidence: float = 0.8, dry_ru
 
 
 def two_up_gesture_macro(monitor_index: int = 1, confidence: float = 0.8, dry_run: bool = False):
+    print("two_up_gesture_macro executed: Previous track")
     # Previous media track
     if not dry_run:
         pyautogui.press("prevtrack")
-    print("two_up_gesture_macro executed: Previous track")
 
 
 def two_up_inv_gesture_macro(monitor_index: int = 1, confidence: float = 0.8, dry_run: bool = False):
@@ -153,10 +156,10 @@ def two_up_inv_gesture_macro(monitor_index: int = 1, confidence: float = 0.8, dr
 
 
 def mid_finger_gesture_macro(monitor_index: int = 1, confidence: float = 0.8, dry_run: bool = False):
+    print("mid_finger_gesture_macro executed: Minimized active window")
     # Minimize active window
     if not dry_run:
         pyautogui.hotkey("win", "down")
-    print("mid_finger_gesture_macro executed: Minimized active window")
 
 
 def three3_gesture_macro(monitor_index: int = 1, confidence: float = 0.8, dry_run: bool = False):
@@ -164,17 +167,17 @@ def three3_gesture_macro(monitor_index: int = 1, confidence: float = 0.8, dry_ru
 
 
 def gun_gesture_macro(monitor_index: int = 1, confidence: float = 0.8, dry_run: bool = False):
+    print("gun_gesture_macro executed: Closed active window")
     # Close active window (Alt+F4)
     if not dry_run:
         pyautogui.hotkey("alt", "f4")
-    print("gun_gesture_macro executed: Closed active window")
 
 
 def thumb_gesture_macro(monitor_index: int = 1, confidence: float = 0.8, dry_run: bool = False):
+    print("thumb_gesture_macro executed: Volume Up")
     # Browser back or volume up secondary
     if not dry_run:
         pyautogui.press("volumeup")
-    print("thumb_gesture_macro executed: Volume Up")
 
 
 def index_gesture_macro(monitor_index: int = 1, confidence: float = 0.8, dry_run: bool = False):
@@ -187,19 +190,21 @@ def thumb_index2_gesture_macro(monitor_index: int = 1, confidence: float = 0.8, 
 
 def holy_gesture_macro(monitor_index: int = 1, confidence: float = 0.8, dry_run: bool = False):
     print("holy_gesture_macro executed")
+    if not dry_run:
+        find_and_click_image("images/jesus.png", monitor_index=monitor_index, confidence=confidence)
 
 
 def timeout_gesture_macro(monitor_index: int = 1, confidence: float = 0.8, dry_run: bool = False):
+    print("timeout_gesture_macro executed: Locked workstation")
     # Lock computer screen (Win + L)
     if not dry_run:
         pyautogui.hotkey("win", "l")
-    print("timeout_gesture_macro executed: Locked workstation")
 
 
 def take_photo_gesture_macro(monitor_index: int = 1, confidence: float = 0.8, dry_run: bool = False):
+    print("take_photo_gesture_macro executed: Took screenshot")
     if not dry_run:
         pyautogui.screenshot("desktop_screenshot.png")
-    print("take_photo_gesture_macro executed: Took screenshot")
 
 
 def xsign_gesture_macro(monitor_index: int = 1, confidence: float = 0.8, dry_run: bool = False):
@@ -243,5 +248,23 @@ def execute_gesture(gesture, dry_run=False):
     macro = CLASS_MACROS.get(gesture, GESTURE_MACROS.get(gesture))
     if macro is None:
         return False
-    macro(dry_run=dry_run)  # Pass dry_run into the macro function
+
+    if not _gesture_execution_lock.acquire(blocking=False):
+        return False
+
+    def run_macro():
+        try:
+            macro(monitor_index=1, confidence=0.8, dry_run=dry_run)
+        finally:
+            _gesture_execution_lock.release()
+
+    thread = threading.Thread(
+        target=run_macro,
+        daemon=True,
+    )
+    try:
+        thread.start()
+    except Exception:
+        _gesture_execution_lock.release()
+        raise
     return True

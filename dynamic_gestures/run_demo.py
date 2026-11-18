@@ -20,8 +20,9 @@ def dispatch_gesture_macros(ids, labels, last_gestures, dry_run=False):
         track_id = int(track_id)
         gesture = targets[int(label)]
         if last_gestures.get(track_id) != gesture:
-            gesture_macros.execute_gesture(gesture, dry_run=dry_run)
-            last_gestures[track_id] = gesture
+            if gesture_macros.execute_gesture(gesture, dry_run=dry_run):
+                last_gestures[track_id] = gesture
+                return
 
 
 def run(args):
@@ -73,7 +74,7 @@ def run(args):
                         )
 
                 fps = 1.0 / (time.time() - start_time)
-                cv2.putText(frame, f"fps {fps:.2f}", (10, 30), cv2.FONT_HERSHEY_SIMPLEX, 1, (0, 0, 255), 2)
+                cv2.putText(frame, f"fps {int(fps)}", (10, 30), cv2.FONT_HERSHEY_SIMPLEX, 1, (0, 0, 255), 2)
             if len(controller.tracks) > 0:
                 count_of_zoom = 0
                 thumb_boxes = []
@@ -196,13 +197,13 @@ if __name__ == "__main__":
     )
     parser.add_argument(
         "--min_hits",
-        default=20,
+        default=500,  # TODO change based on frame rate? 2 seconds?
         # 3
         type=int,
     )
     parser.add_argument(
         "--iou_threshold",
-        default=0.6,
+        default=0.8,
         # 0.3
         type=float,
     )
@@ -220,7 +221,7 @@ if __name__ == "__main__":
     )
     parser.add_argument(
         "--min_frames",
-        default=20,
+        default=50,
         # 20
         type=int,
     )
