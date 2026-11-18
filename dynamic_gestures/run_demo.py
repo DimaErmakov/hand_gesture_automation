@@ -6,6 +6,22 @@ import numpy as np
 
 from main_controller import MainController
 from utils import Drawer, Event, targets
+import hand_gesture_marcos as gesture_macros
+
+
+def dispatch_gesture_macros(ids, labels, last_gestures):
+    if ids is None or labels is None:
+        return
+
+    for track_id, label in zip(ids, labels):
+        if label is None:
+            continue
+
+        track_id = int(track_id)
+        gesture = targets[int(label)]
+        if last_gestures.get(track_id) != gesture:
+            gesture_macros.execute_gesture(gesture)
+            last_gestures[track_id] = gesture
 
 
 def run(args):
@@ -24,12 +40,18 @@ def run(args):
     )
     drawer = Drawer()
     debug_mode = args.debug
+    last_gestures = {}
     while cap.isOpened():
         ret, frame = cap.read()
         frame = cv2.flip(frame, 1)
         if ret:
             start_time = time.time()
             bboxes, ids, labels = controller(frame)
+            dispatch_gesture_macros(ids, labels, last_gestures)
+            active_track_ids = {int(track["tracker"].id + 1) for track in controller.tracks}
+            last_gestures = {
+                track_id: gesture for track_id, gesture in last_gestures.items() if track_id in active_track_ids
+            }
             if debug_mode:
                 if bboxes is not None:
                     bboxes = bboxes.astype(np.int32)
