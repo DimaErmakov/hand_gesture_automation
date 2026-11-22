@@ -9,20 +9,54 @@ from utils import Drawer, Event, targets
 import hand_gesture_marcos as gesture_macros
 
 
-def dispatch_gesture_macros(ids, labels, last_gestures, dry_run=False):
-    if ids is None or labels is None:
+def dispatch_gesture_macros(
+    ids,
+    labels,
+    confidences,
+    last_gestures,
+    pending_gestures,
+    hold_seconds,
+    confidence_threshold,
+    dry_run=False,
+    now=None,
+):
+    if now is None:
+        now = time.monotonic()
+
+    if ids is None or labels is None or confidences is None:
+        pending_gestures.clear()
         return
 
-    for track_id, label in zip(ids, labels):
-        if label is None:
+    active_track_ids = set()
+    ready_gestures = []
+    for track_id, label, confidence in zip(ids, labels, confidences):
+        track_id = int(track_id)
+        active_track_ids.add(track_id)
+        if label is None or confidence is None or confidence < confidence_threshold:
+            pending_gestures.pop(track_id, None)
             continue
 
-        track_id = int(track_id)
         gesture = targets[int(label)]
-        if last_gestures.get(track_id) != gesture:
-            if gesture_macros.execute_gesture(gesture, dry_run=dry_run):
-                last_gestures[track_id] = gesture
-                return
+        if last_gestures.get(track_id) == gesture:
+            pending_gestures.pop(track_id, None)
+            continue
+
+        candidate = pending_gestures.get(track_id)
+        if candidate is None or candidate[0] != gesture:
+            pending_gestures[track_id] = (gesture, now)
+            if hold_seconds == 0:
+                ready_gestures.append((track_id, gesture))
+        elif now - candidate[1] >= hold_seconds:
+            ready_gestures.append((track_id, gesture))
+
+    for track_id in set(pending_gestures) - active_track_ids:
+        pending_gestures.pop(track_id)
+
+    for track_id, gesture in ready_gestures:
+        if gesture_macros.execute_gesture(gesture, dry_run=dry_run):
+            last_gestures[track_id] = gesture
+            pending_gestures.pop(track_id, None)
+            break
 
 
 def run(args):
@@ -42,16 +76,31 @@ def run(args):
     drawer = Drawer()
     debug_mode = args.debug
     last_gestures = {}
+    pending_gestures = {}
     while cap.isOpened():
         ret, frame = cap.read()
         frame = cv2.flip(frame, 1)
         if ret:
             start_time = time.time()
-            bboxes, ids, labels = controller(frame)
-            dispatch_gesture_macros(ids, labels, last_gestures, args.dry_run)
+            bboxes, ids, labels, confidences = controller(frame)
+            dispatch_gesture_macros(
+                ids,
+                labels,
+                confidences,
+                last_gestures,
+                pending_gestures,
+                args.gesture_hold_seconds,
+                args.classifier_confidence_threshold,
+                args.dry_run,
+            )
             active_track_ids = {int(track["tracker"].id + 1) for track in controller.tracks}
             last_gestures = {
                 track_id: gesture for track_id, gesture in last_gestures.items() if track_id in active_track_ids
+            }
+            pending_gestures = {
+                track_id: candidate
+                for track_id, candidate in pending_gestures.items()
+                if track_id in active_track_ids
             }
             if debug_mode:
                 if bboxes is not None:
@@ -184,6 +233,7 @@ def run(args):
                 break
 
 
+# TODO mid-transition firing
 if __name__ == "__main__":
     # Parse command line arguments
     parser = argparse.ArgumentParser(description="Run demo")
@@ -197,7 +247,7 @@ if __name__ == "__main__":
     )
     parser.add_argument(
         "--min_hits",
-        default=500,  # TODO change based on frame rate? 2 seconds?
+        default=10000,  # TODO change based on frame rate? 2 seconds?
         # 3
         type=int,
     )
@@ -228,5 +278,21 @@ if __name__ == "__main__":
 
     parser.add_argument("--debug", required=False, action="store_true", help="Debug mode")
     parser.add_argument("--dry_run", required=False, action="store_true", help="Dry run mode")
+    parser.add_argument(
+        "--gesture_hold_seconds",
+        default=0.45,
+        type=float,
+        help="Required continuous gesture duration before triggering a macro",
+    )
+    parser.add_argument(
+        "--classifier_confidence_threshold",
+        default=0.8,
+        type=float,
+        help="Minimum softmax confidence required for gesture triggering",
+    )
     args = parser.parse_args()
+    if args.gesture_hold_seconds < 0:
+        parser.error("--gesture_hold_seconds must be non-negative")
+    if not 0 <= args.classifier_confidence_threshold <= 1:
+        parser.error("--classifier_confidence_threshold must be between 0 and 1")
     run(args)

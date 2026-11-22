@@ -71,7 +71,7 @@ class MainController:
         self.classification_model = HandClassification(classification_model)
         self.drawer = Drawer()
 
-    def update(self, dets=np.empty((0, 5)), labels=None):
+    def update(self, dets=np.empty((0, 5)), labels=None, confidences=None):
         """
         Parameters
         ----------
@@ -80,6 +80,8 @@ class MainController:
             Requires: this method must be called once for each frame even with empty detections (use np.empty((0, 5)) for frames without detections).
         labels : np.array
             Labels with shape (N, 1) where N is number of bounding boxes.
+        confidences : np.array
+            Classifier confidence for each bounding box.
 
         Returns
         -------
@@ -104,6 +106,7 @@ class MainController:
         to_del = []
         ret = []
         lbs = []
+        track_confidences = []
         for t, trk in enumerate(trks):
             pos = self.tracks[t]["tracker"].predict()[0]
             trk[:] = [pos[0], pos[1], pos[2], pos[3], 0]
@@ -136,7 +139,13 @@ class MainController:
         for m in matched:
             track_ious[m[1]] = float(iou_matrix[m[0], m[1]])
             self.tracks[m[1]]["tracker"].update(dets[m[0], :])
-            self.tracks[m[1]]["hands"].append(Hand(bbox=dets[m[0], :4], gesture=labels[m[0]]))
+            self.tracks[m[1]]["hands"].append(
+                Hand(
+                    bbox=dets[m[0], :4],
+                    gesture=labels[m[0]],
+                    confidence=confidences[m[0]] if confidences is not None else None,
+                )
+            )
 
         """
             Second round of associaton by OCR
@@ -162,7 +171,13 @@ class MainController:
                         continue
                     track_ious[trk_ind] = float(iou_scores[m[0], m[1]])
                     self.tracks[trk_ind]["tracker"].update(dets[det_ind, :])
-                    self.tracks[trk_ind]["hands"].append(Hand(bbox=dets[det_ind, :4], gesture=labels[det_ind]))
+                    self.tracks[trk_ind]["hands"].append(
+                        Hand(
+                            bbox=dets[det_ind, :4],
+                            gesture=labels[det_ind],
+                            confidence=confidences[det_ind] if confidences is not None else None,
+                        )
+                    )
                     to_remove_det_indices.append(det_ind)
                     to_remove_trk_indices.append(trk_ind)
                 unmatched_dets = np.setdiff1d(unmatched_dets, np.array(to_remove_det_indices))
@@ -201,16 +216,18 @@ class MainController:
                 self.last_ious.append(track_ious[track_index])
                 if len(trk["hands"]) > 0:
                     lbs.append(trk["hands"][-1].gesture)
+                    track_confidences.append(trk["hands"][-1].confidence)
                 else:
                     lbs.append(None)
+                    track_confidences.append(None)
 
             i -= 1
             # remove dead tracklet
             if trk["tracker"].time_since_update > self.max_age:
                 self.tracks.pop(i)
         if len(ret) > 0:
-            return np.concatenate(ret), lbs
-        return np.empty((0, 5)), np.empty((0, 1))
+            return np.concatenate(ret), lbs, track_confidences
+        return np.empty((0, 5)), np.empty((0, 1)), np.empty((0,))
 
     def __call__(self, frame):
         """
@@ -227,10 +244,10 @@ class MainController:
         """
         bboxes, probs = self.detection_model(frame)
         if len(bboxes):
-            labels = self.classification_model(frame, bboxes)
+            labels, confidences = self.classification_model(frame, bboxes)
             bboxes = np.concatenate((bboxes, np.expand_dims(probs, axis=1)), axis=1)
-            new_bboxes, labels = self.update(dets=bboxes, labels=labels)
-            return new_bboxes[:, :-1], new_bboxes[:, -1], labels
+            new_bboxes, labels, confidences = self.update(dets=bboxes, labels=labels, confidences=confidences)
+            return new_bboxes[:, :-1], new_bboxes[:, -1], labels, confidences
         else:
             self.update(np.empty((0, 5)), None)
-            return None, None, None
+            return None, None, None, None

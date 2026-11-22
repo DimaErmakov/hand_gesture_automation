@@ -90,6 +90,11 @@ The tracking and classification pipeline exposes several key hyperparameters to 
 - _Effect:_ Outputs gesture evaluations almost immediately using minimal history.
 - _Risk:_ Gesture classifications become more volatile and prone to sudden frame-to-frame flickering.
 
+### Macro trigger stability
+
+- `--gesture_hold_seconds` (float, default `0.45`): A gesture must remain the top classifier result for this many seconds before its macro can run. A missing detection, gesture change, or low-confidence result restarts the hold.
+- `--classifier_confidence_threshold` (float, default `0.8`): Minimum softmax confidence required for the top classifier result to count toward the hold. It must be between `0` and `1`.
+
 ---
 
 ## Citation

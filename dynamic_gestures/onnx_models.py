@@ -189,5 +189,14 @@ class HandClassification(OnnxModel):
         crops = [self.preprocess(crop) for crop in crops]
         input_name = self.sess.get_inputs()[0].name
         outputs = self.sess.run(None, {input_name: np.concatenate(crops, axis=0)})[0]
-        labels = np.argmax(outputs, axis=1)
-        return labels
+        if not isinstance(outputs, np.ndarray):
+            raise TypeError("Classifier output must be a dense NumPy array")
+        if not np.isfinite(outputs).all():
+            raise ValueError("Classifier output contains non-finite scores")
+
+        shifted_outputs = outputs - np.max(outputs, axis=1, keepdims=True)
+        exp_scores = np.exp(shifted_outputs)
+        probabilities = exp_scores / np.sum(exp_scores, axis=1, keepdims=True)
+        labels = np.argmax(probabilities, axis=1)
+        confidences = np.max(probabilities, axis=1)
+        return labels, confidences
