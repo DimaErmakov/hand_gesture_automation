@@ -1,3 +1,4 @@
+import webbrowser
 import time
 from pathlib import Path
 from typing import Optional, Tuple, Union
@@ -126,3 +127,22 @@ def find_and_click_image(
             print("Operation cancelled by user.")
 
     return None, None
+
+
+def open_websites(urls):
+    import os
+
+    chrome_path = "C:/Program Files/Google/Chrome/Application/chrome.exe"
+
+    if not os.path.exists(chrome_path):
+        # Try an alternative installation path (e.g., 32-bit systems or custom install)
+        chrome_path = "C:/Program Files (x86)/Google/Chrome/Application/chrome.exe"
+        if not os.path.exists(chrome_path):
+            raise RuntimeError("Google Chrome executable could not be found in default locations.")
+
+    webbrowser.register("chrome", None, webbrowser.BackgroundBrowser(chrome_path))
+    chrome = webbrowser.get("chrome")
+
+    for url in reversed(urls):
+        chrome.open(url, new=0, autoraise=True)
+        time.sleep(0.25)

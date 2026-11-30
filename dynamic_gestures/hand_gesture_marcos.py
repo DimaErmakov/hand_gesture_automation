@@ -5,8 +5,8 @@ import cv2
 import mss
 import numpy as np
 import pyautogui
-from marco_utils import find_and_click_image
-
+from marco_utils import find_and_click_image, open_websites
+import keyboard
 import pyautogui
 import threading
 

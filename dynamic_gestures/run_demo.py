@@ -98,9 +98,7 @@ def run(args):
                 track_id: gesture for track_id, gesture in last_gestures.items() if track_id in active_track_ids
             }
             pending_gestures = {
-                track_id: candidate
-                for track_id, candidate in pending_gestures.items()
-                if track_id in active_track_ids
+                track_id: candidate for track_id, candidate in pending_gestures.items() if track_id in active_track_ids
             }
             if debug_mode:
                 if bboxes is not None:
@@ -296,3 +294,7 @@ if __name__ == "__main__":
     if not 0 <= args.classifier_confidence_threshold <= 1:
         parser.error("--classifier_confidence_threshold must be between 0 and 1")
     run(args)
+
+# TODO Held gestures could trigger repeatedly unless they are properly debounced.
+# overall code should also be rewritten to be more computationally efficient.
+# need more marcos, espcially one that uses find and click, make a seqence of macros for video demo
