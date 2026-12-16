@@ -1,9 +1,13 @@
 from contextlib import redirect_stdout
+import csv
 from io import StringIO
+from pathlib import Path
+import tempfile
 import unittest
 from unittest.mock import patch
 
 from run_demo import (
+    append_experiment_row,
     dispatch_gesture_macros,
     get_top_predictions,
     print_experiment_row,
@@ -126,6 +130,22 @@ class ExperimentPredictionTests(unittest.TestCase):
         lines = output.getvalue().splitlines()
         self.assertEqual(lines[0], "actual\\predicted," + ",".join(targets))
         self.assertEqual(lines[1], "palm," + ",".join(map(str, prediction_counts)))
+
+    def test_appends_rows_and_writes_header_only_once(self):
+        prediction_counts = [0] * len(targets)
+        prediction_counts[targets.index("palm")] = 2
+
+        with tempfile.TemporaryDirectory() as temp_dir:
+            csv_path = Path(temp_dir) / "confusion_matix.csv"
+            append_experiment_row(csv_path, "palm", prediction_counts)
+            append_experiment_row(csv_path, "palm", prediction_counts)
+
+            with csv_path.open(newline="", encoding="utf-8") as csv_file:
+                rows = list(csv.reader(csv_file))
+
+        self.assertEqual(rows[0], ["actual\\predicted", *targets])
+        self.assertEqual(rows[1], ["palm", *map(str, prediction_counts)])
+        self.assertEqual(rows[2], rows[1])
 
 
 if __name__ == "__main__":
