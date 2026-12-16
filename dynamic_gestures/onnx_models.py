@@ -199,4 +199,4 @@ class HandClassification(OnnxModel):
         probabilities = exp_scores / np.sum(exp_scores, axis=1, keepdims=True)
         labels = np.argmax(probabilities, axis=1)
         confidences = np.max(probabilities, axis=1)
-        return labels, confidences
+        return labels, confidences, probabilities

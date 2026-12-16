@@ -94,6 +94,7 @@ The tracking and classification pipeline exposes several key hyperparameters to 
 
 - `--gesture_hold_seconds` (float, default `0.45`): A gesture must remain the top classifier result for this many seconds before its macro can run. A missing detection, gesture change, or low-confidence result restarts the hold.
 - `--classifier_confidence_threshold` (float, default `0.8`): Minimum softmax confidence required for the top classifier result to count toward the hold. It must be between `0` and `1`.
+- `--top_classes` (int, default `5`): Number of highest-probability gesture classes to display for each detected hand. Must be positive.
 
 ---
 

@@ -1,7 +1,7 @@
 import unittest
 from unittest.mock import patch
 
-from run_demo import dispatch_gesture_macros
+from run_demo import dispatch_gesture_macros, get_top_predictions
 
 
 class GestureDispatchTests(unittest.TestCase):
@@ -75,6 +75,18 @@ class GestureDispatchTests(unittest.TestCase):
         self.dispatch(1.76)
 
         execute_gesture.assert_called_once_with("like", dry_run=False)
+
+
+class TopPredictionsTests(unittest.TestCase):
+    def test_returns_highest_probabilities_in_descending_order(self):
+        predictions = get_top_predictions([0.1, 0.7, 0.2], 2)
+
+        self.assertEqual(predictions, [("hand_right", 0.7), ("hand_left", 0.2)])
+
+    def test_returns_all_classes_when_top_count_exceeds_class_count(self):
+        predictions = get_top_predictions([0.25, 0.75], 5)
+
+        self.assertEqual(predictions, [("hand_right", 0.75), ("hand_down", 0.25)])
 
 
 if __name__ == "__main__":

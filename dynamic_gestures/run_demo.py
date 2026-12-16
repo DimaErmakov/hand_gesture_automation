@@ -9,6 +9,11 @@ from utils import Drawer, Event, targets
 import hand_gesture_marcos as gesture_macros
 
 
+def get_top_predictions(class_probabilities, top_classes):
+    top_class_ids = np.argsort(class_probabilities)[-top_classes:][::-1]
+    return [(targets[int(class_id)], float(class_probabilities[class_id])) for class_id in top_class_ids]
+
+
 def dispatch_gesture_macros(
     ids,
     labels,
@@ -82,7 +87,7 @@ def run(args):
         frame = cv2.flip(frame, 1)
         if ret:
             start_time = time.time()
-            bboxes, ids, labels, confidences = controller(frame)
+            bboxes, ids, labels, confidences, class_probabilities = controller(frame)
             dispatch_gesture_macros(
                 ids,
                 labels,
@@ -100,16 +105,15 @@ def run(args):
             pending_gestures = {
                 track_id: candidate for track_id, candidate in pending_gestures.items() if track_id in active_track_ids
             }
-            if debug_mode:
-                if bboxes is not None:
-                    bboxes = bboxes.astype(np.int32)
-                    for i in range(bboxes.shape[0]):
-                        box = bboxes[i, :]
+            if bboxes is not None:
+                bboxes = bboxes.astype(np.int32)
+                for i in range(bboxes.shape[0]):
+                    box = bboxes[i, :]
+                    cv2.rectangle(frame, (box[0], box[1]), (box[2], box[3]), (255, 255, 0), 2)
+                    if debug_mode:
                         gesture = targets[labels[i]] if labels[i] is not None else "None"
                         iou = controller.last_ious[i]
                         iou_text = f"IoU {iou:.2f}" if iou is not None else "IoU --"
-
-                        cv2.rectangle(frame, (box[0], box[1]), (box[2], box[3]), (255, 255, 0), 4)
                         cv2.putText(
                             frame,
                             f"ID {ids[i]} : {gesture} {iou_text}",
@@ -119,7 +123,35 @@ def run(args):
                             (0, 0, 255),
                             2,
                         )
+                    probabilities = class_probabilities[i] if class_probabilities is not None else None
+                    if probabilities is not None:
+                        predictions = get_top_predictions(probabilities, args.top_classes)
+                        prediction_y = box[1] + 24
+                        if prediction_y + 24 * (len(predictions) - 1) > frame.shape[0] - 5:
+                            prediction_y = max(20, box[1] - 24 * len(predictions))
+                        for rank, (class_name, probability) in enumerate(predictions):
+                            text = f"{class_name}: {probability * 100:.1f}%"
+                            text_position = (box[0], prediction_y + 24 * rank)
+                            cv2.putText(
+                                frame,
+                                text,
+                                text_position,
+                                cv2.FONT_HERSHEY_SIMPLEX,
+                                0.6,
+                                (0, 0, 0),
+                                4,
+                            )
+                            cv2.putText(
+                                frame,
+                                text,
+                                text_position,
+                                cv2.FONT_HERSHEY_SIMPLEX,
+                                0.6,
+                                (0, 255, 0),
+                                2,
+                            )
 
+            if debug_mode:
                 fps = 1.0 / (time.time() - start_time)
                 cv2.putText(frame, f"fps {int(fps)}", (10, 30), cv2.FONT_HERSHEY_SIMPLEX, 1, (0, 0, 255), 2)
             if len(controller.tracks) > 0:
@@ -288,11 +320,19 @@ if __name__ == "__main__":
         type=float,
         help="Minimum softmax confidence required for gesture triggering",
     )
+    parser.add_argument(
+        "--top_classes",
+        default=5,
+        type=int,
+        help="Number of class probabilities to show for each detected hand",
+    )
     args = parser.parse_args()
     if args.gesture_hold_seconds < 0:
         parser.error("--gesture_hold_seconds must be non-negative")
     if not 0 <= args.classifier_confidence_threshold <= 1:
         parser.error("--classifier_confidence_threshold must be between 0 and 1")
+    if args.top_classes < 1:
+        parser.error("--top_classes must be a positive integer")
     run(args)
 
 # TODO Held gestures could trigger repeatedly unless they are properly debounced.

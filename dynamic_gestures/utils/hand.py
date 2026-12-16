@@ -1,5 +1,5 @@
 class Hand:
-    def __init__(self, bbox, hand_id=None, gesture=None, confidence=None):
+    def __init__(self, bbox, hand_id=None, gesture=None, confidence=None, class_probabilities=None):
         """
         Hand class
 
@@ -16,6 +16,9 @@ class Hand:
 
         confidence : float
             Classifier confidence for the current gesture
+
+        class_probabilities : np.ndarray
+            Classifier probabilities for all gesture classes
         """
         self.bbox = bbox
         self.hand_id = hand_id
@@ -25,6 +28,7 @@ class Hand:
         self.position = None
         self.gesture = gesture
         self.confidence = confidence
+        self.class_probabilities = class_probabilities
 
     def _get_center(self):
         return (self.bbox[0] + self.bbox[2]) / 2, (self.bbox[1] + self.bbox[3]) / 2

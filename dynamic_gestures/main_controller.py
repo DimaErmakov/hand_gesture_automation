@@ -71,7 +71,7 @@ class MainController:
         self.classification_model = HandClassification(classification_model)
         self.drawer = Drawer()
 
-    def update(self, dets=np.empty((0, 5)), labels=None, confidences=None):
+    def update(self, dets=np.empty((0, 5)), labels=None, confidences=None, class_probabilities=None):
         """
         Parameters
         ----------
@@ -82,6 +82,8 @@ class MainController:
             Labels with shape (N, 1) where N is number of bounding boxes.
         confidences : np.array
             Classifier confidence for each bounding box.
+        class_probabilities : np.array
+            Classifier probabilities for each class and bounding box.
 
         Returns
         -------
@@ -107,6 +109,7 @@ class MainController:
         ret = []
         lbs = []
         track_confidences = []
+        track_class_probabilities = []
         for t, trk in enumerate(trks):
             pos = self.tracks[t]["tracker"].predict()[0]
             trk[:] = [pos[0], pos[1], pos[2], pos[3], 0]
@@ -144,6 +147,7 @@ class MainController:
                     bbox=dets[m[0], :4],
                     gesture=labels[m[0]],
                     confidence=confidences[m[0]] if confidences is not None else None,
+                    class_probabilities=class_probabilities[m[0]] if class_probabilities is not None else None,
                 )
             )
 
@@ -176,6 +180,9 @@ class MainController:
                             bbox=dets[det_ind, :4],
                             gesture=labels[det_ind],
                             confidence=confidences[det_ind] if confidences is not None else None,
+                            class_probabilities=(
+                                class_probabilities[det_ind] if class_probabilities is not None else None
+                            ),
                         )
                     )
                     to_remove_det_indices.append(det_ind)
@@ -217,17 +224,19 @@ class MainController:
                 if len(trk["hands"]) > 0:
                     lbs.append(trk["hands"][-1].gesture)
                     track_confidences.append(trk["hands"][-1].confidence)
+                    track_class_probabilities.append(trk["hands"][-1].class_probabilities)
                 else:
                     lbs.append(None)
                     track_confidences.append(None)
+                    track_class_probabilities.append(None)
 
             i -= 1
             # remove dead tracklet
             if trk["tracker"].time_since_update > self.max_age:
                 self.tracks.pop(i)
         if len(ret) > 0:
-            return np.concatenate(ret), lbs, track_confidences
-        return np.empty((0, 5)), np.empty((0, 1)), np.empty((0,))
+            return np.concatenate(ret), lbs, track_confidences, track_class_probabilities
+        return np.empty((0, 5)), np.empty((0, 1)), np.empty((0,)), []
 
     def __call__(self, frame):
         """
@@ -244,10 +253,15 @@ class MainController:
         """
         bboxes, probs = self.detection_model(frame)
         if len(bboxes):
-            labels, confidences = self.classification_model(frame, bboxes)
+            labels, confidences, class_probabilities = self.classification_model(frame, bboxes)
             bboxes = np.concatenate((bboxes, np.expand_dims(probs, axis=1)), axis=1)
-            new_bboxes, labels, confidences = self.update(dets=bboxes, labels=labels, confidences=confidences)
-            return new_bboxes[:, :-1], new_bboxes[:, -1], labels, confidences
+            new_bboxes, labels, confidences, class_probabilities = self.update(
+                dets=bboxes,
+                labels=labels,
+                confidences=confidences,
+                class_probabilities=class_probabilities,
+            )
+            return new_bboxes[:, :-1], new_bboxes[:, -1], labels, confidences, class_probabilities
         else:
             self.update(np.empty((0, 5)), None)
-            return None, None, None, None
+            return None, None, None, None, None
