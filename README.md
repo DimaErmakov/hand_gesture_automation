@@ -48,7 +48,7 @@ The tracking and classification pipeline exposes several key hyperparameters to 
 - _Effect:_ Tracks are deleted almost immediately if a single frame is missed.
 - _Risk:_ Fragmented tracks caused by fast movements or momentary detector hiccups.
 
-### 2. `min_hits` (int)
+### 2. `min_hits` (int, default `3`)
 
 - **What it does:** Sets how many consecutive frames a detection must be tracked before it is officially "confirmed" and outputted in the results. This prevents false positives from fleeting background noise.
 - **If you INCREASE it:**
@@ -59,7 +59,7 @@ The tracking and classification pipeline exposes several key hyperparameters to 
 - _Effect:_ Instantaneous output the moment a hand is detected.
 - _Risk:_ Jittery false positives from brief background misclassifications.
 
-### 3. `iou_threshold` (float)
+### 3. `iou_threshold` (float, default `0.3`)
 
 - **What it does:** Determines how strictly a detection in the current frame must overlap with a predicted track box from the previous frame to be considered the same object.
 - **If you INCREASE it (stricter matching):**

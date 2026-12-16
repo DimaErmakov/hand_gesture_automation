@@ -356,14 +356,12 @@ if __name__ == "__main__":
     )
     parser.add_argument(
         "--min_hits",
-        default=500,  # TODO change based on frame rate? 2 seconds?
-        # 3
+        default=3,
         type=int,
     )
     parser.add_argument(
         "--iou_threshold",
-        default=0.8,
-        # 0.3
+        default=0.3,
         type=float,
     )
     parser.add_argument(
