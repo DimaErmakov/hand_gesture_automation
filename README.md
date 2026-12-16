@@ -27,6 +27,8 @@ python run_demo.py --detector models/hand_detector.onnx --classifier models/crop
 
 python run_demo.py --detector models/hand_detector.onnx --classifier models/crops_classifier.onnx --debug
 
+python run_demo.py --experiment_mode  --intended_gesture palm
+
 ```
 
 ---
@@ -95,6 +97,8 @@ The tracking and classification pipeline exposes several key hyperparameters to 
 - `--gesture_hold_seconds` (float, default `0.45`): A gesture must remain the top classifier result for this many seconds before its macro can run. A missing detection, gesture change, or low-confidence result restarts the hold.
 - `--classifier_confidence_threshold` (float, default `0.8`): Minimum softmax confidence required for the top classifier result to count toward the hold. It must be between `0` and `1`.
 - `--top_classes` (int, default `5`): Number of highest-probability gesture classes to display for each detected hand. Must be positive.
+- `--experiment_mode` (flag): Disables gesture macros and counts each detected hand's top classifier prediction. On exit (press `q`), prints the confusion-matrix row for the intended gesture as CSV; each frame-level prediction counts as one sample.
+- `--intended_gesture` (gesture label): The actual gesture being performed in experiment mode. Must be one of the classifier labels (for example, `palm`) and is required with `--experiment_mode`.
 
 ---
 

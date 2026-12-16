@@ -14,6 +14,20 @@ def get_top_predictions(class_probabilities, top_classes):
     return [(targets[int(class_id)], float(class_probabilities[class_id])) for class_id in top_class_ids]
 
 
+def record_experiment_predictions(class_probabilities, prediction_counts):
+    if class_probabilities is None:
+        return
+
+    for probabilities in class_probabilities:
+        if probabilities is not None:
+            prediction_counts[int(np.argmax(probabilities))] += 1
+
+
+def print_experiment_row(intended_gesture, prediction_counts):
+    print("actual\\predicted," + ",".join(targets))
+    print(f"{intended_gesture}," + ",".join(str(int(count)) for count in prediction_counts))
+
+
 def dispatch_gesture_macros(
     ids,
     labels,
@@ -82,22 +96,26 @@ def run(args):
     debug_mode = args.debug
     last_gestures = {}
     pending_gestures = {}
+    experiment_prediction_counts = np.zeros(len(targets), dtype=np.int64)
     while cap.isOpened():
         ret, frame = cap.read()
         frame = cv2.flip(frame, 1)
         if ret:
             start_time = time.time()
             bboxes, ids, labels, confidences, class_probabilities = controller(frame)
-            dispatch_gesture_macros(
-                ids,
-                labels,
-                confidences,
-                last_gestures,
-                pending_gestures,
-                args.gesture_hold_seconds,
-                args.classifier_confidence_threshold,
-                args.dry_run,
-            )
+            if args.experiment_mode:
+                record_experiment_predictions(class_probabilities, experiment_prediction_counts)
+            else:
+                dispatch_gesture_macros(
+                    ids,
+                    labels,
+                    confidences,
+                    last_gestures,
+                    pending_gestures,
+                    args.gesture_hold_seconds,
+                    args.classifier_confidence_threshold,
+                    args.dry_run,
+                )
             active_track_ids = {int(track["tracker"].id + 1) for track in controller.tracks}
             last_gestures = {
                 track_id: gesture for track_id, gesture in last_gestures.items() if track_id in active_track_ids
@@ -282,6 +300,9 @@ def run(args):
             if cv2.waitKey(1) & 0xFF == ord("q"):
                 break
 
+    if args.experiment_mode:
+        print_experiment_row(args.intended_gesture, experiment_prediction_counts)
+
 
 # TODO mid-transition firing
 if __name__ == "__main__":
@@ -329,6 +350,16 @@ if __name__ == "__main__":
     parser.add_argument("--debug", required=False, action="store_true", help="Debug mode")
     parser.add_argument("--dry_run", required=False, action="store_true", help="Dry run mode")
     parser.add_argument(
+        "--experiment_mode",
+        action="store_true",
+        help="Count classifier predictions for a confusion-matrix row",
+    )
+    parser.add_argument(
+        "--intended_gesture",
+        choices=targets,
+        help="Gesture being performed in experiment mode",
+    )
+    parser.add_argument(
         "--gesture_hold_seconds",
         default=0.45,
         type=float,
@@ -353,6 +384,10 @@ if __name__ == "__main__":
         parser.error("--classifier_confidence_threshold must be between 0 and 1")
     if args.top_classes < 1:
         parser.error("--top_classes must be a positive integer")
+    if args.experiment_mode and args.intended_gesture is None:
+        parser.error("--intended_gesture is required with --experiment_mode")
+    if args.intended_gesture is not None and not args.experiment_mode:
+        parser.error("--intended_gesture can only be used with --experiment_mode")
     run(args)
 
 # TODO Held gestures could trigger repeatedly unless they are properly debounced.

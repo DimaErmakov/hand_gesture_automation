@@ -1,7 +1,15 @@
+from contextlib import redirect_stdout
+from io import StringIO
 import unittest
 from unittest.mock import patch
 
-from run_demo import dispatch_gesture_macros, get_top_predictions
+from run_demo import (
+    dispatch_gesture_macros,
+    get_top_predictions,
+    print_experiment_row,
+    record_experiment_predictions,
+    targets,
+)
 
 
 class GestureDispatchTests(unittest.TestCase):
@@ -87,6 +95,37 @@ class TopPredictionsTests(unittest.TestCase):
         predictions = get_top_predictions([0.25, 0.75], 5)
 
         self.assertEqual(predictions, [("hand_right", 0.75), ("hand_down", 0.25)])
+
+
+class ExperimentPredictionTests(unittest.TestCase):
+    def test_records_top_prediction_for_each_available_probability_vector(self):
+        prediction_counts = [0, 0, 0]
+
+        record_experiment_predictions(
+            [[0.1, 0.7, 0.2], None, [0.8, 0.1, 0.1]],
+            prediction_counts,
+        )
+
+        self.assertEqual(prediction_counts, [1, 1, 0])
+
+    def test_no_detections_leave_prediction_counts_unchanged(self):
+        prediction_counts = [0, 0, 0]
+
+        record_experiment_predictions(None, prediction_counts)
+
+        self.assertEqual(prediction_counts, [0, 0, 0])
+
+    def test_prints_labeled_confusion_matrix_row(self):
+        prediction_counts = [0] * len(targets)
+        prediction_counts[targets.index("palm")] = 2
+        output = StringIO()
+
+        with redirect_stdout(output):
+            print_experiment_row("palm", prediction_counts)
+
+        lines = output.getvalue().splitlines()
+        self.assertEqual(lines[0], "actual\\predicted," + ",".join(targets))
+        self.assertEqual(lines[1], "palm," + ",".join(map(str, prediction_counts)))
 
 
 if __name__ == "__main__":
