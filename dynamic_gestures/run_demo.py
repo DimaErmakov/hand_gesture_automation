@@ -1,5 +1,7 @@
 import argparse
+import csv
 import time
+from pathlib import Path
 
 import cv2
 import numpy as np
@@ -26,6 +28,14 @@ def record_experiment_predictions(class_probabilities, prediction_counts):
 def print_experiment_row(intended_gesture, prediction_counts):
     print("actual\\predicted," + ",".join(targets))
     print(f"{intended_gesture}," + ",".join(str(int(count)) for count in prediction_counts))
+
+
+def append_experiment_row(csv_path, intended_gesture, prediction_counts):
+    with open(csv_path, "a", newline="", encoding="utf-8") as csv_file:
+        writer = csv.writer(csv_file)
+        if csv_file.tell() == 0:
+            writer.writerow(["actual\\predicted", *targets])
+        writer.writerow([intended_gesture, *(int(count) for count in prediction_counts)])
 
 
 def dispatch_gesture_macros(
@@ -301,6 +311,11 @@ def run(args):
                 break
 
     if args.experiment_mode:
+        append_experiment_row(
+            Path(__file__).with_name("confusion_matix.csv"),
+            args.intended_gesture,
+            experiment_prediction_counts,
+        )
         print_experiment_row(args.intended_gesture, experiment_prediction_counts)
 
 
