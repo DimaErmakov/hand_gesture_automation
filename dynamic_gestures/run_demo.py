@@ -152,6 +152,26 @@ def run(args):
                             )
 
             if debug_mode:
+                if bboxes is None:
+                    cv2.putText(
+                        frame,
+                        "No hand detected",
+                        (10, 60),
+                        cv2.FONT_HERSHEY_SIMPLEX,
+                        0.8,
+                        (0, 0, 255),
+                        2,
+                    )
+                elif len(bboxes) == 0:
+                    cv2.putText(
+                        frame,
+                        "Waiting for track confirmation",
+                        (10, 60),
+                        cv2.FONT_HERSHEY_SIMPLEX,
+                        0.8,
+                        (0, 0, 255),
+                        2,
+                    )
                 fps = 1.0 / (time.time() - start_time)
                 cv2.putText(frame, f"fps {int(fps)}", (10, 30), cv2.FONT_HERSHEY_SIMPLEX, 1, (0, 0, 255), 2)
             if len(controller.tracks) > 0:

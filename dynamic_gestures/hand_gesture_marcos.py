@@ -9,7 +9,7 @@ from marco_utils import find_and_click_image, open_websites, focus_monitor
 import keyboard
 import pyautogui
 import threading
-import voice_tab_macro
+import voice_tab_macro as voice_tab_macro
 
 # Ensure fail-safe is enabled for safety
 pyautogui.FAILSAFE = True
@@ -17,6 +17,7 @@ _gesture_execution_lock = threading.Lock()
 
 
 start = 0
+
 
 def call_gesture_macro(monitor_index: int = 1, confidence: float = 0.8, dry_run: bool = False):
     print("call_gesture_macro executed: Triggered communication shortcut")
@@ -54,20 +55,16 @@ def like_gesture_macro(monitor_index: int = 1, confidence: float = 0.8, dry_run:
     print("like_gesture_macro executed: Increased system volume")
     # Volume up
     if not dry_run:
+
         # pyautogui.move(0, -100, duration=0.5)
         # pyautogui.press("volumeup")
         start = 1
-        if (start == 0):
+        if start == 0:
             voice_tab_macro.start_recording()
-        if (start == 1):
+        if start == 1:
             samples = voice_tab_macro.stop_recording()
             if samples is not None:
                 threading.Thread(target=voice_tab_macro.process_audio, args=(samples,), daemon=True).start()
-        
-
-
-
-        
 
 
 def mute_gesture_macro(monitor_index: int = 1, confidence: float = 0.8, dry_run: bool = False):
