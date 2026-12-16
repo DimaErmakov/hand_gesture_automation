@@ -277,7 +277,7 @@ if __name__ == "__main__":
     )
     parser.add_argument(
         "--min_hits",
-        default=10000,  # TODO change based on frame rate? 2 seconds?
+        default=500,  # TODO change based on frame rate? 2 seconds?
         # 3
         type=int,
     )
