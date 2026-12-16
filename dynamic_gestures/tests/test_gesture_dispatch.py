@@ -9,6 +9,7 @@ from unittest.mock import patch
 from run_demo import (
     append_experiment_row,
     dispatch_gesture_macros,
+    experiment_duration_elapsed,
     get_top_predictions,
     print_experiment_row,
     record_experiment_predictions,
@@ -146,6 +147,10 @@ class ExperimentPredictionTests(unittest.TestCase):
         self.assertEqual(rows[0], ["actual\\predicted", *targets])
         self.assertEqual(rows[1], ["palm", *map(str, prediction_counts)])
         self.assertEqual(rows[2], rows[1])
+
+    def test_experiment_timer_expires_at_duration(self):
+        self.assertFalse(experiment_duration_elapsed(5.0, 10.0, now=14.9))
+        self.assertTrue(experiment_duration_elapsed(5.0, 10.0, now=15.0))
 
 
 if __name__ == "__main__":

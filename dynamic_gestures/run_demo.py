@@ -38,6 +38,12 @@ def append_experiment_row(csv_path, intended_gesture, prediction_counts):
         writer.writerow([intended_gesture, *(int(count) for count in prediction_counts)])
 
 
+def experiment_duration_elapsed(started_at, duration_seconds, now=None):
+    if now is None:
+        now = time.monotonic()
+    return now - started_at >= duration_seconds
+
+
 def dispatch_gesture_macros(
     ids,
     labels,
@@ -107,7 +113,13 @@ def run(args):
     last_gestures = {}
     pending_gestures = {}
     experiment_prediction_counts = np.zeros(len(targets), dtype=np.int64)
+    experiment_started_at = time.monotonic()
     while cap.isOpened():
+        if args.experiment_mode and experiment_duration_elapsed(
+            experiment_started_at,
+            args.experiment_duration_seconds,
+        ):
+            break
         ret, frame = cap.read()
         frame = cv2.flip(frame, 1)
         if ret:
@@ -375,6 +387,12 @@ if __name__ == "__main__":
         help="Gesture being performed in experiment mode",
     )
     parser.add_argument(
+        "--experiment_duration_seconds",
+        default=10,
+        type=float,
+        help="Seconds to collect predictions in experiment mode (default: 10)",
+    )
+    parser.add_argument(
         "--gesture_hold_seconds",
         default=0.45,
         type=float,
@@ -399,6 +417,8 @@ if __name__ == "__main__":
         parser.error("--classifier_confidence_threshold must be between 0 and 1")
     if args.top_classes < 1:
         parser.error("--top_classes must be a positive integer")
+    if args.experiment_duration_seconds <= 0:
+        parser.error("--experiment_duration_seconds must be positive")
     if args.experiment_mode and args.intended_gesture is None:
         parser.error("--intended_gesture is required with --experiment_mode")
     if args.intended_gesture is not None and not args.experiment_mode:
