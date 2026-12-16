@@ -5,7 +5,7 @@ import cv2
 import mss
 import numpy as np
 import pyautogui
-from marco_utils import find_and_click_image, open_websites
+from marco_utils import find_and_click_image, open_websites, focus_monitor
 import keyboard
 import pyautogui
 import threading
@@ -23,17 +23,21 @@ def call_gesture_macro(monitor_index: int = 1, confidence: float = 0.8, dry_run:
 
 
 def dislike_gesture_macro(monitor_index: int = 1, confidence: float = 0.8, dry_run: bool = False):
-    print("dislike_gesture_macro executed: Decreased system volume")
+    # print("dislike_gesture_macro executed: Decreased system volume")
+    print("dislike_gesture_macro executed: Move Mouse Down")
     # Volume down
     if not dry_run:
-        pyautogui.press("volumedown")
+        pyautogui.move(0, 100, duration=0.5)
+        # pyautogui.press("volumedown")
 
 
 def fist_gesture_macro(monitor_index: int = 1, confidence: float = 0.8, dry_run: bool = False):
-    print("fist_gesture_macro executed: Toggled media play/pause")
+    # print("fist_gesture_macro executed: Toggled media play/pause")
+    print("fist_gesture_macro executed: Click")
     # Play/Pause media toggle
     if not dry_run:
-        pyautogui.press("playpause")
+        pyautogui.click()
+        # pyautogui.press("playpause")
 
 
 def four_gesture_macro(monitor_index: int = 1, confidence: float = 0.8, dry_run: bool = False):
@@ -47,7 +51,8 @@ def like_gesture_macro(monitor_index: int = 1, confidence: float = 0.8, dry_run:
     print("like_gesture_macro executed: Increased system volume")
     # Volume up
     if not dry_run:
-        pyautogui.press("volumeup")
+        pyautogui.move(0, -100, duration=0.5)
+        # pyautogui.press("volumeup")
 
 
 def mute_gesture_macro(monitor_index: int = 1, confidence: float = 0.8, dry_run: bool = False):
@@ -76,7 +81,8 @@ def ok_gesture_macro(monitor_index: int = 1, confidence: float = 0.8, dry_run: b
     print("ok_gesture_macro executed: Pressed Enter")
     # Press Enter / Confirm
     if not dry_run:
-        pyautogui.press("enter")
+        # pyautogui.press("enter")
+        pyautogui.click()
 
 
 def one_gesture_macro(monitor_index: int = 1, confidence: float = 0.8, dry_run: bool = False):
@@ -90,7 +96,8 @@ def palm_gesture_macro(monitor_index: int = 1, confidence: float = 0.8, dry_run:
     print("palm_gesture_macro executed: Showed desktop")
     # Show desktop / Minimize all windows
     if not dry_run:
-        pyautogui.hotkey("win", "d")
+        open_websites(["https://www.youtube.com/feed/subscriptions"], incognito=True)
+        # pyautogui.hotkey("win", "d")
 
 
 def peace_gesture_macro(monitor_index: int = 1, confidence: float = 0.8, dry_run: bool = False):
@@ -107,10 +114,13 @@ def peace_inv_gesture_macro(monitor_index: int = 1, confidence: float = 0.8, dry
 
 
 def rock_gesture_macro(monitor_index: int = 1, confidence: float = 0.8, dry_run: bool = False):
-    print("rock_gesture_macro executed: Skipped to next track")
+    # print("rock_gesture_macro executed: Skipped to next track")
+    print("rock_gesture_macro executed: me at the zoo")
     # Next media track
     if not dry_run:
-        pyautogui.press("nexttrack")
+        # pyautogui.press("nexttrack")
+        # pyautogui.hotkey("ctrl", "shift", "n")
+        keyboard.write("me at the zoo")
 
 
 def point_gesture_macro(monitor_index: int = 1, confidence: float = 0.8, dry_run: bool = False):
@@ -121,17 +131,20 @@ def point_gesture_macro(monitor_index: int = 1, confidence: float = 0.8, dry_run
 
 
 def pinkie_gesture_macro(monitor_index: int = 1, confidence: float = 0.8, dry_run: bool = False):
-    print("pinkie_gesture_macro executed")
+    print("pinkie_gesture_macro executed: Enter")
+    # print("pinkie_gesture_macro executed")
     # find_and_click_image()
     if not dry_run:
-        pyautogui.hotkey("ctrl", "t")
+        # pyautogui.hotkey("ctrl", "t")
+        pyautogui.hotkey("enter")
 
 
 def stop_gesture_macro(monitor_index: int = 1, confidence: float = 0.8, dry_run: bool = False):
     print("stop_gesture_macro executed: Stopped media")
     # Stop media playback
     if not dry_run:
-        pyautogui.press("stop")
+        open_websites(["https://www.youtube.com/feed/subscriptions"], incognito=True)
+        # pyautogui.press("stop")
 
 
 def stop_inv_gesture_macro(monitor_index: int = 1, confidence: float = 0.8, dry_run: bool = False):
@@ -144,7 +157,8 @@ def three_gesture_macro(monitor_index: int = 1, confidence: float = 0.8, dry_run
     print("three_gesture_macro executed: Opened Task View")
     # Open Task View
     if not dry_run:
-        pyautogui.hotkey("win", "tab")
+        open_websites(["https://www.youtube.com/feed/subscriptions"])
+        # pyautogui.hotkey("win", "tab")
 
 
 def three2_gesture_macro(monitor_index: int = 1, confidence: float = 0.8, dry_run: bool = False):
@@ -152,14 +166,18 @@ def three2_gesture_macro(monitor_index: int = 1, confidence: float = 0.8, dry_ru
 
 
 def two_up_gesture_macro(monitor_index: int = 1, confidence: float = 0.8, dry_run: bool = False):
-    print("two_up_gesture_macro executed: Previous track")
+    # print("two_up_gesture_macro executed: Previous track")
+    print("two_up_gesture_macro executed: Move Left")
     # Previous media track
     if not dry_run:
-        pyautogui.press("prevtrack")
+        pyautogui.move(-100, 0, duration=0.5)
+        # pyautogui.press("prevtrack")
 
 
 def two_up_inv_gesture_macro(monitor_index: int = 1, confidence: float = 0.8, dry_run: bool = False):
-    print("two_up_inv_gesture_macro executed")
+    print("two_up_inv_gesture_macro executed: Move Right")
+    if not dry_run:
+        pyautogui.move(0, -100, duration=0.5)
 
 
 def mid_finger_gesture_macro(monitor_index: int = 1, confidence: float = 0.8, dry_run: bool = False):
@@ -172,21 +190,24 @@ def mid_finger_gesture_macro(monitor_index: int = 1, confidence: float = 0.8, dr
 def three3_gesture_macro(monitor_index: int = 1, confidence: float = 0.8, dry_run: bool = False):
     print("three3_gesture_macro executed")
     if not dry_run:
-        keyboard.write("https://www.youtube.com/feed/subscriptions")
+        open_websites(["https://www.youtube.com/feed/subscriptions"], incognito=True)
+        # keyboard.write("https://www.youtube.com/feed/subscriptions")
 
 
 def gun_gesture_macro(monitor_index: int = 1, confidence: float = 0.8, dry_run: bool = False):
-    print("gun_gesture_macro executed: Closed active window")
+    print("gun_gesture_macro executed: focus_monitor")
     # Close active window (Alt+F4)
-    if not dry_run:
-        pyautogui.hotkey("alt", "f4")
+    # if not dry_run:
+    # focus_monitor(monitor_index=monitor_index, click=True)
+    # pyautogui.hotkey("alt", "f4")
 
 
 def thumb_gesture_macro(monitor_index: int = 1, confidence: float = 0.8, dry_run: bool = False):
     print("thumb_gesture_macro executed: Volume Up")
     # Browser back or volume up secondary
     if not dry_run:
-        pyautogui.press("volumeup")
+        focus_monitor(monitor_index=monitor_index, click=True)
+        # pyautogui.press("volumeup")
 
 
 def index_gesture_macro(monitor_index: int = 1, confidence: float = 0.8, dry_run: bool = False):

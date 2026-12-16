@@ -7,6 +7,11 @@ import mss
 import numpy as np
 import pyautogui
 
+import os
+import subprocess
+import time
+from typing import Iterable
+
 # Disable PyAutoGUI's built-in pause/fail-safe if desired, or keep default
 pyautogui.FAILSAFE = True
 
@@ -129,20 +134,54 @@ def find_and_click_image(
     return None, None
 
 
-def open_websites(urls):
-    import os
+def _find_chrome_executable() -> str:
+    candidates = [
+        r"C:\Program Files\Google\Chrome\Application\chrome.exe",
+        r"C:\Program Files (x86)\Google\Chrome\Application\chrome.exe",
+        os.path.expandvars(r"%LocalAppData%\Google\Chrome\Application\chrome.exe"),
+    ]
+    for path in candidates:
+        if os.path.exists(path):
+            return path
+    raise RuntimeError("Google Chrome executable could not be found in default locations.")
 
-    chrome_path = "C:/Program Files/Google/Chrome/Application/chrome.exe"
 
-    if not os.path.exists(chrome_path):
-        # Try an alternative installation path (e.g., 32-bit systems or custom install)
-        chrome_path = "C:/Program Files (x86)/Google/Chrome/Application/chrome.exe"
-        if not os.path.exists(chrome_path):
-            raise RuntimeError("Google Chrome executable could not be found in default locations.")
+def open_websites(urls: Iterable[str], incognito: bool = False) -> None:
+    url_list = list(urls)
+    if not url_list:
+        return
 
-    webbrowser.register("chrome", None, webbrowser.BackgroundBrowser(chrome_path))
-    chrome = webbrowser.get("chrome")
+    chrome_path = _find_chrome_executable()
 
-    for url in reversed(urls):
-        chrome.open(url, new=0, autoraise=True)
+    if incognito:
+        print("Incognito")
+        subprocess.Popen([chrome_path, "--new-window", "--incognito", *url_list])
         time.sleep(0.25)
+        return
+
+    for url in reversed(url_list):
+        subprocess.Popen([chrome_path, url])
+        time.sleep(0.25)
+
+
+def three3_gesture_macro(monitor_index: int = 1, confidence: float = 0.8, dry_run: bool = False):
+    print("three3_gesture_macro executed")
+    if not dry_run:
+        open_websites(["https://www.youtube.com/feed/subscriptions"], incognito=True)
+
+
+def focus_monitor(monitor_index: int = 1, click: bool = True) -> bool:
+    """Move cursor (and optionally click) inside the target monitor's bounds."""
+    with mss.mss() as sct:
+        if monitor_index < 1 or monitor_index >= len(sct.monitors):
+            return False
+        mon = sct.monitors[monitor_index]
+
+    # Offset slightly inside the monitor to avoid edge/corner quirks
+    x = mon["left"] + max(10, mon["width"] // 4)
+    y = mon["top"] + max(10, mon["height"] // 4)
+
+    pyautogui.moveTo(x, y)
+    if click:
+        pyautogui.click()
+    return True
