@@ -10,6 +10,8 @@ from main_controller import MainController
 from utils import Drawer, Event, targets
 import hand_gesture_marcos as gesture_macros
 
+import voice_tab_macro
+
 
 def get_top_predictions(class_probabilities, top_classes):
     top_class_ids = np.argsort(class_probabilities)[-top_classes:][::-1]
@@ -109,6 +111,15 @@ def run(args):
     experiment_prediction_counts = np.zeros(len(targets), dtype=np.int64)
     while cap.isOpened():
         ret, frame = cap.read()
+
+        if not ret or frame is None:
+            time.sleep(0.05)
+            continue
+
+        if voice_tab_macro.is_transcribing():
+            time.sleep(0.1)
+            continue
+
         frame = cv2.flip(frame, 1)
         if ret:
             start_time = time.time()

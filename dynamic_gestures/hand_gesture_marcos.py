@@ -54,6 +54,8 @@ def like_gesture_macro(monitor_index: int = 1, confidence: float = 0.8, dry_run:
 
         # pyautogui.move(0, -100, duration=0.5)
         # pyautogui.press("volumeup")
+        if getattr(voice_tab_macro, "_is_recording", False):
+            return
         voice_tab_macro.start_recording()
 
 
@@ -123,6 +125,8 @@ def rock_gesture_macro(monitor_index: int = 1, confidence: float = 0.8, dry_run:
         # pyautogui.press("nexttrack")
         # pyautogui.hotkey("ctrl", "shift", "n")
         # keyboard.write("me at the zoo")
+        if not getattr(voice_tab_macro, "_is_recording", False):
+            return
         voice_tab_macro.stop_recording()
 
 

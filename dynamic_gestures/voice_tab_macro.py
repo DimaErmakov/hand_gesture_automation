@@ -16,14 +16,14 @@ pyautogui.FAILSAFE = True
 BASE_URL = os.getenv("VOICESTUDIO_BASE_URL", "http://127.0.0.1:3900")
 API_URL = f"{BASE_URL}/v1/audio/transcriptions"
 API_KEY = os.getenv("OMNIVOICE_API_KEY", os.getenv("VOICESTUDIO_API_KEY", "")).strip()
-WHISPER_MODEL = os.getenv("VOICESTUDIO_WHISPER_MODEL", "whisper-base").strip()
+WHISPER_MODEL = os.getenv("VOICESTUDIO_WHISPER_MODEL", "Systran/faster-whisper-base").strip()
 
 SAMPLE_RATE = 16000
 SILENCE_THRESHOLD = 0.002
 MIN_RECORD_SECONDS = 0.25
 COOLDOWN_SECONDS = 1.5
 TYPE_INTERVAL = 0.01
-READ_TIMEOUT = 60
+READ_TIMEOUT = 120
 
 _lock = threading.Lock()
 _is_recording = False
@@ -96,12 +96,35 @@ def _handle_transcript(text: str):
     pyautogui.write(cleaned, interval=TYPE_INTERVAL)
 
 
+_is_transcribing = False
+
+
+def is_transcribing() -> bool:
+    with _lock:
+        return _is_transcribing
+
+
 def _transcribe_worker(samples: np.ndarray):
+    global _is_transcribing
     if is_silent(samples):
         print("[Info] Skipped silent clip.")
         return
-    text = transcribe_samples(samples)
-    _handle_transcript(text)
+
+    with _lock:
+        _is_transcribing = True
+    try:
+        text = transcribe_samples(samples)
+        _handle_transcript(text)
+    finally:
+        with _lock:
+            _is_transcribing = False
+
+# def _transcribe_worker(samples: np.ndarray):
+#     if is_silent(samples):
+#         print("[Info] Skipped silent clip.")
+#         return
+#     text = transcribe_samples(samples)
+#     _handle_transcript(text)
 
 
 def _audio_callback(indata, frames, time_info, status):
