@@ -15,10 +15,6 @@ import voice_tab_macro as voice_tab_macro
 pyautogui.FAILSAFE = True
 _gesture_execution_lock = threading.Lock()
 
-
-start = 0
-
-
 def call_gesture_macro(monitor_index: int = 1, confidence: float = 0.8, dry_run: bool = False):
     print("call_gesture_macro executed: Triggered communication shortcut")
     # Example: Open communications app or bring up dialer/Teams/Discord
@@ -58,13 +54,7 @@ def like_gesture_macro(monitor_index: int = 1, confidence: float = 0.8, dry_run:
 
         # pyautogui.move(0, -100, duration=0.5)
         # pyautogui.press("volumeup")
-        start = 1
-        if start == 0:
-            voice_tab_macro.start_recording()
-        if start == 1:
-            samples = voice_tab_macro.stop_recording()
-            if samples is not None:
-                threading.Thread(target=voice_tab_macro.process_audio, args=(samples,), daemon=True).start()
+        voice_tab_macro.start_recording()
 
 
 def mute_gesture_macro(monitor_index: int = 1, confidence: float = 0.8, dry_run: bool = False):
@@ -132,7 +122,8 @@ def rock_gesture_macro(monitor_index: int = 1, confidence: float = 0.8, dry_run:
     if not dry_run:
         # pyautogui.press("nexttrack")
         # pyautogui.hotkey("ctrl", "shift", "n")
-        keyboard.write("me at the zoo")
+        # keyboard.write("me at the zoo")
+        voice_tab_macro.stop_recording()
 
 
 def point_gesture_macro(monitor_index: int = 1, confidence: float = 0.8, dry_run: bool = False):
