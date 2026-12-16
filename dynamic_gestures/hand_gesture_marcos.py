@@ -140,11 +140,11 @@ def pinkie_gesture_macro(monitor_index: int = 1, confidence: float = 0.8, dry_ru
 
 
 def stop_gesture_macro(monitor_index: int = 1, confidence: float = 0.8, dry_run: bool = False):
-    print("stop_gesture_macro executed: Stopped media")
+    print("stop_gesture_macro executed: Play/Pause media")
     # Stop media playback
     if not dry_run:
-        open_websites(["https://www.youtube.com/feed/subscriptions"], incognito=True)
-        # pyautogui.press("stop")
+        # open_websites(["https://www.youtube.com/feed/subscriptions"], incognito=True)
+        pyautogui.press("playpause")
 
 
 def stop_inv_gesture_macro(monitor_index: int = 1, confidence: float = 0.8, dry_run: bool = False):
@@ -162,7 +162,9 @@ def three_gesture_macro(monitor_index: int = 1, confidence: float = 0.8, dry_run
 
 
 def three2_gesture_macro(monitor_index: int = 1, confidence: float = 0.8, dry_run: bool = False):
-    print("three2_gesture_macro executed")
+    print("three2_gesture_macro executed: desktop_screenshot")
+    if not dry_run:
+        pyautogui.screenshot("desktop_screenshot.png")
 
 
 def two_up_gesture_macro(monitor_index: int = 1, confidence: float = 0.8, dry_run: bool = False):
