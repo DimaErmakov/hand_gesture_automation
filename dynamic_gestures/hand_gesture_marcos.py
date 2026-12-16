@@ -102,6 +102,8 @@ def peace_gesture_macro(monitor_index: int = 1, confidence: float = 0.8, dry_run
 
 def peace_inv_gesture_macro(monitor_index: int = 1, confidence: float = 0.8, dry_run: bool = False):
     print("peace_inv_gesture_macro executed")
+    if not dry_run:
+        find_and_click_image("images/youtubesearch.png", monitor_index=monitor_index, confidence=confidence)
 
 
 def rock_gesture_macro(monitor_index: int = 1, confidence: float = 0.8, dry_run: bool = False):
@@ -120,6 +122,9 @@ def point_gesture_macro(monitor_index: int = 1, confidence: float = 0.8, dry_run
 
 def pinkie_gesture_macro(monitor_index: int = 1, confidence: float = 0.8, dry_run: bool = False):
     print("pinkie_gesture_macro executed")
+    # find_and_click_image()
+    if not dry_run:
+        pyautogui.hotkey("ctrl", "t")
 
 
 def stop_gesture_macro(monitor_index: int = 1, confidence: float = 0.8, dry_run: bool = False):
@@ -131,6 +136,8 @@ def stop_gesture_macro(monitor_index: int = 1, confidence: float = 0.8, dry_run:
 
 def stop_inv_gesture_macro(monitor_index: int = 1, confidence: float = 0.8, dry_run: bool = False):
     print("stop_inv_gesture_macro executed")
+    if not dry_run:
+        keyboard.write("me at the zoo")
 
 
 def three_gesture_macro(monitor_index: int = 1, confidence: float = 0.8, dry_run: bool = False):
@@ -164,6 +171,8 @@ def mid_finger_gesture_macro(monitor_index: int = 1, confidence: float = 0.8, dr
 
 def three3_gesture_macro(monitor_index: int = 1, confidence: float = 0.8, dry_run: bool = False):
     print("three3_gesture_macro executed")
+    if not dry_run:
+        keyboard.write("https://www.youtube.com/feed/subscriptions")
 
 
 def gun_gesture_macro(monitor_index: int = 1, confidence: float = 0.8, dry_run: bool = False):
