@@ -282,6 +282,8 @@ CLASS_MACROS = {
     for class_name in class_names
 }
 
+REPEATABLE_GESTURES = {"dislike", "two_up", "two_up_inverted"}
+
 
 def execute_gesture(gesture, dry_run=False):
     macro = CLASS_MACROS.get(gesture, GESTURE_MACROS.get(gesture))

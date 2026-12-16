@@ -62,6 +62,9 @@ def dispatch_gesture_macros(
 
     if ids is None or labels is None or confidences is None:
         pending_gestures.clear()
+        for track_id, gesture in list(last_gestures.items()):
+            if gesture in gesture_macros.REPEATABLE_GESTURES:
+                last_gestures.pop(track_id)
         return
 
     active_track_ids = set()
@@ -69,11 +72,18 @@ def dispatch_gesture_macros(
     for track_id, label, confidence in zip(ids, labels, confidences):
         track_id = int(track_id)
         active_track_ids.add(track_id)
+        previous_gesture = last_gestures.get(track_id)
+        gesture = targets[int(label)] if label is not None else None
+        if (
+            previous_gesture in gesture_macros.REPEATABLE_GESTURES
+            and (gesture != previous_gesture or confidence is None or confidence < confidence_threshold)
+        ):
+            last_gestures.pop(track_id, None)
+
         if label is None or confidence is None or confidence < confidence_threshold:
             pending_gestures.pop(track_id, None)
             continue
 
-        gesture = targets[int(label)]
         if last_gestures.get(track_id) == gesture:
             pending_gestures.pop(track_id, None)
             continue
@@ -88,6 +98,9 @@ def dispatch_gesture_macros(
 
     for track_id in set(pending_gestures) - active_track_ids:
         pending_gestures.pop(track_id)
+    for track_id in set(last_gestures) - active_track_ids:
+        if last_gestures[track_id] in gesture_macros.REPEATABLE_GESTURES:
+            last_gestures.pop(track_id)
 
     for track_id, gesture in ready_gestures:
         if gesture_macros.execute_gesture(gesture, dry_run=dry_run):

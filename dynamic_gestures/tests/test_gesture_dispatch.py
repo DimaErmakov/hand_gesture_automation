@@ -89,6 +89,39 @@ class GestureDispatchTests(unittest.TestCase):
 
         execute_gesture.assert_called_once_with("like", dry_run=False)
 
+    @patch("run_demo.gesture_macros.execute_gesture", return_value=True)
+    def test_mouse_movement_macro_can_repeat_after_gesture_release(self, execute_gesture):
+        movement_label = targets.index("two_up")
+
+        dispatch_gesture_macros(
+            [1], [movement_label], [0.95], self.last_gestures, self.pending_gestures, 0.45, 0.8, now=1.0
+        )
+        dispatch_gesture_macros(
+            [1], [movement_label], [0.95], self.last_gestures, self.pending_gestures, 0.45, 0.8, now=1.46
+        )
+        dispatch_gesture_macros(
+            [1], [None], [0.95], self.last_gestures, self.pending_gestures, 0.45, 0.8, now=1.5
+        )
+        dispatch_gesture_macros(
+            [1], [movement_label], [0.95], self.last_gestures, self.pending_gestures, 0.45, 0.8, now=1.6
+        )
+        dispatch_gesture_macros(
+            [1], [movement_label], [0.95], self.last_gestures, self.pending_gestures, 0.45, 0.8, now=2.06
+        )
+
+        self.assertEqual(execute_gesture.call_count, 2)
+        self.assertEqual(execute_gesture.call_args.args[0], "two_up")
+
+    @patch("run_demo.gesture_macros.execute_gesture", return_value=True)
+    def test_non_movement_macro_remains_one_shot_after_gesture_release(self, execute_gesture):
+        label = targets.index("fist")
+
+        dispatch_gesture_macros([1], [label], [0.95], self.last_gestures, self.pending_gestures, 0, 0.8, now=1.0)
+        dispatch_gesture_macros([1], [None], [0.95], self.last_gestures, self.pending_gestures, 0, 0.8, now=1.1)
+        dispatch_gesture_macros([1], [label], [0.95], self.last_gestures, self.pending_gestures, 0, 0.8, now=1.2)
+
+        execute_gesture.assert_called_once_with("fist", dry_run=False)
+
 
 class TopPredictionsTests(unittest.TestCase):
     def test_returns_highest_probabilities_in_descending_order(self):
