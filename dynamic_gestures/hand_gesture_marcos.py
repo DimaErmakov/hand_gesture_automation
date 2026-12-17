@@ -27,7 +27,7 @@ def dislike_gesture_macro(monitor_index: int = 1, confidence: float = 0.8, dry_r
     print("dislike_gesture_macro executed: Move Mouse Down")
     # Volume down
     if not dry_run:
-        pyautogui.move(0, 100, duration=0.5)
+        pyautogui.move(0, 400, duration=0.5)
         # pyautogui.press("volumedown")
 
 
@@ -44,7 +44,9 @@ def four_gesture_macro(monitor_index: int = 1, confidence: float = 0.8, dry_run:
     print("four_gesture_macro executed: Switched virtual desktop")
     # Switch virtual desktop right
     if not dry_run:
-        pyautogui.hotkey("ctrl", "win", "right")
+        find_and_click_image("images/ad.png", monitor_index=monitor_index, confidence=confidence)
+
+        # pyautogui.hotkey("ctrl", "win", "right")
 
 
 def like_gesture_macro(monitor_index: int = 1, confidence: float = 0.8, dry_run: bool = False):
