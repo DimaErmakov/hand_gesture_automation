@@ -99,9 +99,7 @@ class GestureDispatchTests(unittest.TestCase):
         dispatch_gesture_macros(
             [1], [movement_label], [0.95], self.last_gestures, self.pending_gestures, 0.45, 0.8, now=1.46
         )
-        dispatch_gesture_macros(
-            [1], [None], [0.95], self.last_gestures, self.pending_gestures, 0.45, 0.8, now=1.5
-        )
+        dispatch_gesture_macros([1], [None], [0.95], self.last_gestures, self.pending_gestures, 0.45, 0.8, now=1.5)
         dispatch_gesture_macros(
             [1], [movement_label], [0.95], self.last_gestures, self.pending_gestures, 0.45, 0.8, now=1.6
         )
@@ -170,7 +168,7 @@ class ExperimentPredictionTests(unittest.TestCase):
         prediction_counts[targets.index("palm")] = 2
 
         with tempfile.TemporaryDirectory() as temp_dir:
-            csv_path = Path(temp_dir) / "confusion_matix.csv"
+            csv_path = Path(temp_dir) / "confusion_matrix.csv"
             append_experiment_row(csv_path, "palm", prediction_counts)
             append_experiment_row(csv_path, "palm", prediction_counts)
 

@@ -347,7 +347,7 @@ def run(args):
 
     if args.experiment_mode:
         append_experiment_row(
-            Path(__file__).with_name("confusion_matix.csv"),
+            Path(__file__).with_name("confusion_matrix.csv"),
             args.intended_gesture,
             experiment_prediction_counts,
         )
