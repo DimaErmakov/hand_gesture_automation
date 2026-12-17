@@ -74,9 +74,8 @@ def dispatch_gesture_macros(
         active_track_ids.add(track_id)
         previous_gesture = last_gestures.get(track_id)
         gesture = targets[int(label)] if label is not None else None
-        if (
-            previous_gesture in gesture_macros.REPEATABLE_GESTURES
-            and (gesture != previous_gesture or confidence is None or confidence < confidence_threshold)
+        if previous_gesture in gesture_macros.REPEATABLE_GESTURES and (
+            gesture != previous_gesture or confidence is None or confidence < confidence_threshold
         ):
             last_gestures.pop(track_id, None)
 

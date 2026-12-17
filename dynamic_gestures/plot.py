@@ -3,10 +3,19 @@
 Plot a confusion matrix from a CSV with actual labels in the first column
 and predicted labels in the header row.
 
+A class is left out of the matrix and the metrics CSV when:
+  - it has no actual samples (its row is empty), or
+  - it has no correct predictions (its diagonal entry is 0).
+
+Rates are computed from the full matrix before classes are removed, so the
+values for the classes that remain are not distorted. Use --keep-all to
+include every class.
+
 Usage:
-    python plot.py confusion_matix.csv
-    python plot.py confusion_matix.csv --normalize none --out counts.png
-    python plot.py confusion_matix.csv --metrics per_class_metrics.csv
+    python plot.py confusion_matrix.csv
+    python plot.py confusion_matrix.csv --normalize none --out counts.png
+    python plot.py confusion_matrix.csv --metrics per_class_metrics.csv
+    python plot.py confusion_matrix.csv --keep-all
 """
 
 import argparse
@@ -43,26 +52,39 @@ def load_matrix(path):
     if df.columns.duplicated().any():
         duplicated = df.columns[df.columns.duplicated()].unique().tolist()
         print(
-            f"Warning: predicted labels appear more than once: {duplicated}. Their columns are summed.", file=sys.stderr
+            f"Warning: predicted labels appear more than once: {duplicated}. Their columns are summed.",
+            file=sys.stderr,
         )
         df = df.T.groupby(level=0, sort=False).sum().T
 
     # One shared label order (predicted order first) so the matrix is square.
     labels = list(dict.fromkeys(list(df.columns) + list(df.index)))
-    missing_rows = [label for label in labels if label not in df.index]
-    if missing_rows:
-        print(f"Note: no actual samples for {', '.join(missing_rows)}. Their rows are zero.", file=sys.stderr)
     return df.reindex(index=labels, columns=labels, fill_value=0.0)
 
 
 def normalize(counts, mode):
     values = counts.to_numpy(dtype=float)
     if mode == "none":
-        return values
-    axis = 1 if mode == "row" else 0
-    totals = values.sum(axis=axis, keepdims=True)
-    with np.errstate(divide="ignore", invalid="ignore"):
-        return np.where(totals > 0, values / totals, np.nan)
+        rates = values
+    else:
+        axis = 1 if mode == "row" else 0
+        totals = values.sum(axis=axis, keepdims=True)
+        with np.errstate(divide="ignore", invalid="ignore"):
+            rates = np.where(totals > 0, values / totals, np.nan)
+    return pd.DataFrame(rates, index=counts.index, columns=counts.columns)
+
+
+def exclusion_reasons(counts):
+    cm = counts.to_numpy(dtype=float)
+    actual = cm.sum(axis=1)
+    correct = np.diag(cm)
+    reasons = {}
+    for i, label in enumerate(counts.index):
+        if actual[i] == 0:
+            reasons[label] = "no actual samples"
+        elif correct[i] == 0:
+            reasons[label] = "no correct predictions"
+    return reasons
 
 
 def class_metrics(counts):
@@ -98,7 +120,7 @@ def top_confusions(counts, k=10):
     return pairs
 
 
-def plot_matrix(counts, values, mode, accuracy, out_path, dpi, show):
+def plot_matrix(counts, values, mode, title_lines, out_path, dpi, show):
     labels = list(counts.index)
     n = len(labels)
     side = max(8.0, 0.36 * n + 2.5)
@@ -106,8 +128,10 @@ def plot_matrix(counts, values, mode, accuracy, out_path, dpi, show):
 
     cmap = matplotlib.colormaps["Blues"].copy()
     cmap.set_bad("#e6e6e6")
-    vmax = 1.0 if mode != "none" else max(float(counts.to_numpy().max()), 1.0)
-    image = ax.imshow(np.ma.masked_invalid(values), cmap=cmap, vmin=0, vmax=vmax)
+    raw = counts.to_numpy()
+    shown = values.to_numpy(dtype=float)
+    vmax = 1.0 if mode != "none" else max(float(raw.max()), 1.0)
+    image = ax.imshow(np.ma.masked_invalid(shown), cmap=cmap, vmin=0, vmax=vmax)
 
     ax.set_xticks(range(n))
     ax.set_xticklabels(labels, rotation=90, fontsize=7)
@@ -116,21 +140,16 @@ def plot_matrix(counts, values, mode, accuracy, out_path, dpi, show):
     ax.set_xlabel("Predicted gesture")
     ax.set_ylabel("Actual gesture")
 
-    raw = counts.to_numpy()
     font = 6 if n > 30 else 8
     for i in range(n):
         for j in range(n):
             if raw[i, j] > 0:
-                color = "white" if values[i, j] > 0.55 * vmax else "black"
+                color = "white" if shown[i, j] > 0.55 * vmax else "black"
                 ax.text(j, i, f"{int(raw[i, j])}", ha="center", va="center", fontsize=font, color=color)
 
     colorbar = fig.colorbar(image, ax=ax, fraction=0.035, pad=0.02)
     colorbar.set_label(MODE_LABELS[mode])
-
-    subtitle = "Numbers are counts."
-    if mode != "none":
-        subtitle += f" Color shows the {MODE_LABELS[mode]}."
-    ax.set_title(f"Confusion matrix: {int(raw.sum())} samples, accuracy {accuracy:.1%}\n{subtitle}", fontsize=11)
+    ax.set_title("\n".join(title_lines), fontsize=11)
 
     fig.tight_layout()
     fig.savefig(out_path, dpi=dpi, bbox_inches="tight")
@@ -151,27 +170,62 @@ def main():
         help="row: each actual class sums to 1. col: each predicted class sums to 1. none: raw counts",
     )
     parser.add_argument("--metrics", default=None, help="Optional CSV path for per-class precision, recall, and F1")
+    parser.add_argument(
+        "--keep-all",
+        action="store_true",
+        help="Include classes with no actual samples or no correct predictions",
+    )
     parser.add_argument("--dpi", type=int, default=200, help="Output resolution")
     parser.add_argument("--show", action="store_true", help="Open the figure in a window")
     args = parser.parse_args()
 
-    counts = load_matrix(args.csv_path)
-    values = normalize(counts, args.normalize)
-    metrics = class_metrics(counts)
+    full = load_matrix(args.csv_path)
+    total = full.to_numpy().sum()
+    if total == 0:
+        sys.exit("The matrix has no samples.")
 
-    total = counts.to_numpy().sum()
-    accuracy = np.trace(counts.to_numpy()) / total if total else float("nan")
-    print(f"Classes: {len(counts)}   Samples: {int(total)}   Accuracy: {accuracy:.3f}")
+    excluded = {} if args.keep_all else exclusion_reasons(full)
+    keep = [label for label in full.index if label not in excluded]
+    if not keep:
+        sys.exit("Every class was excluded. Re-run with --keep-all to plot the full matrix.")
 
-    print("\nLargest off-diagonal confusions (actual -> predicted: count)")
-    for actual, predicted, count in top_confusions(counts):
-        print(f"  {actual} -> {predicted}: {count}")
+    # Statistics use all samples. Excluded classes are removed only from the display.
+    accuracy_all = np.trace(full.to_numpy()) / total
+    shown_counts = full.loc[keep, keep]
+    shown_correct = np.trace(shown_counts.to_numpy())
+    shown_actual = full.loc[keep].to_numpy().sum()
+    accuracy_shown = shown_correct / shown_actual if shown_actual else float("nan")
+    shown_values = normalize(full, args.normalize).loc[keep, keep]
+
+    print(f"Classes: {len(full)} total, {len(keep)} shown   Samples: {int(total)}")
+    print(f"Accuracy, all samples: {accuracy_all:.3f}")
+    print(f"Accuracy, samples of shown classes: {accuracy_shown:.3f}")
+
+    if excluded:
+        print("\nExcluded classes (left out of the matrix and metrics CSV):")
+        for label, reason in excluded.items():
+            print(f"  {label}: {reason}")
+
+    print("\nLargest off-diagonal confusions, all samples (actual -> predicted: count)")
+    for actual, predicted, count in top_confusions(full):
+        note = "  [involves excluded class]" if actual in excluded or predicted in excluded else ""
+        print(f"  {actual} -> {predicted}: {count}{note}")
 
     if args.metrics:
+        metrics = class_metrics(full)
+        metrics = metrics[metrics["class"].isin(keep)]
         metrics.to_csv(args.metrics, index=False, float_format="%.4f")
         print(f"\nPer-class metrics saved to {args.metrics}")
 
-    plot_matrix(counts, values, args.normalize, accuracy, args.out, args.dpi, args.show)
+    title_lines = [f"Confusion matrix: {int(total)} samples, accuracy {accuracy_all:.1%}"]
+    if excluded:
+        title_lines.append(f"Showing {len(keep)} of {len(full)} classes.")
+    if args.normalize == "none":
+        title_lines.append("Numbers are counts.")
+    else:
+        title_lines.append(f"Numbers are counts. Color shows the {MODE_LABELS[args.normalize]}.")
+
+    plot_matrix(shown_counts, shown_values, args.normalize, title_lines, args.out, args.dpi, args.show)
     print(f"Confusion matrix saved to {args.out}")
 
 
